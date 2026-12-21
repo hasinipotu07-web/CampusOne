@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   getShopReservations,
   updateReservationStatus,
+  acceptOrderWithPickupTime,
   getCurrentStaffProfile,
   getShopItems,
   toggleItemAvailability,
@@ -11,6 +12,8 @@ import type { Reservation, StaffProfile, Item } from '@/types';
 import { supabase } from '@/lib/supabase';
 import BackgroundLayer from '@/components/common/BackgroundLayer';
 import QRScanner from '@/components/staff/QRScanner';
+import PickupTimeModal from '@/components/staff/PickupTimeModal';
+import StaffMenuManager from '@/components/staff/StaffMenuManager';
 
 /* ─────────────────────────────────────────────
    STATUS CONFIGURATION
@@ -451,7 +454,16 @@ export default function CanteenDashboard() {
   }, [profile?.shopId, fetchReservations, fetchItems]);
 
   /* ── Handlers ── */
+  const [pickupTarget, setPickupTarget] = useState<Reservation | null>(null);
+
   const handleUpdate = async (id: string, next: string) => {
+    if (next === 'confirmed') {
+      const target = reservations.find(r => r.id === id);
+      if (target) {
+        setPickupTarget(target);
+        return;
+      }
+    }
     setUpdatingId(id);
     try {
       await updateReservationStatus(id, next);
@@ -459,6 +471,26 @@ export default function CanteenDashboard() {
       setSelectedRes(prev => prev?.id === id ? { ...prev, status: next } : prev);
     } catch (err: any) {
       alert(err.message || 'Could not update status.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleConfirmPickupTime = async (minutes: number) => {
+    if (!pickupTarget) return;
+    const id = pickupTarget.id;
+    setUpdatingId(id);
+    try {
+      await acceptOrderWithPickupTime(id, minutes);
+      setReservations(prev =>
+        prev.map(r => r.id === id ? { ...r, status: 'confirmed', estimated_pickup_minutes: minutes } : r)
+      );
+      setSelectedRes(prev =>
+        prev?.id === id ? { ...prev, status: 'confirmed', estimated_pickup_minutes: minutes } : prev
+      );
+      setPickupTarget(null);
+    } catch (err: any) {
+      alert(err.message || 'Could not accept order.');
     } finally {
       setUpdatingId(null);
     }
@@ -784,7 +816,29 @@ export default function CanteenDashboard() {
               );
             })
           )}
+
+          {profile?.shopId && (
+            <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <StaffMenuManager
+                shopId={profile.shopId}
+                items={items}
+                onRefresh={fetchItems}
+                onToggleAvailability={async (id, nextAvail) => {
+                  await handleToggle(id, !nextAvail);
+                }}
+              />
+            </div>
+          )}
         </div>
+      )}
+
+      {pickupTarget && (
+        <PickupTimeModal
+          orderCode={pickupTarget.reservation_code}
+          submitting={updatingId === pickupTarget.id}
+          onCancel={() => setPickupTarget(null)}
+          onConfirm={handleConfirmPickupTime}
+        />
       )}
     </div>
   );

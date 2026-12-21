@@ -1,7 +1,7 @@
 /** Application-wide constants for CampusOne */
 
 export const APP_NAME = 'CampusOne';
-export const APP_TAGLINE = 'Campus Reservation & Pickup Platform';
+export const APP_TAGLINE = 'Your Campus. Your Convenience.';
 
 /** Staff types supported by the system — values match UserRole exactly */
 export const STAFF_TYPES = [
@@ -21,15 +21,32 @@ export const YEAR_OPTIONS = [
 
 export type YearOption = (typeof YEAR_OPTIONS)[number];
 
+/** Canonical food categories for Student Portal & Staff Menu Management */
+export const FOOD_CATEGORIES = [
+  { id: 'Tiffins', label: 'Tiffins', emoji: '🥞', color: '#F59E0B' },
+  { id: 'Meals', label: 'Meals', emoji: '🍚', color: '#22C55E' },
+  { id: 'Curries', label: 'Curries', emoji: '🍛', color: '#F97316' },
+  { id: 'Snacks', label: 'Snacks', emoji: '🥟', color: '#EC4899' },
+  { id: 'Beverages', label: 'Beverages', emoji: '☕', color: '#8B5CF6' },
+  { id: 'Ice Creams', label: 'Ice Creams', emoji: '🍦', color: '#38BDF8' },
+  { id: 'Biscuits', label: 'Biscuits', emoji: '🍪', color: '#D97706' },
+  { id: 'Chocolates', label: 'Chocolates', emoji: '🍫', color: '#A855F7' },
+  { id: 'Other Products', label: 'Other Products', emoji: '🛍️', color: '#10D98A' },
+] as const;
+
 /** Reservation status display config */
 export const RESERVATION_STATUS = {
   PENDING: { label: 'Pending', color: '#F59E0B' },
-  READY: { label: 'Ready for Pickup', color: '#0EA5E9' },
-  COLLECTED: { label: 'Collected', color: '#10B981' },
+  CONFIRMED: { label: 'Accepted', color: '#38BDF8' },
+  READY: { label: 'Ready for Pickup', color: '#10B981' },
+  COLLECTED: { label: 'Collected', color: '#86EFAC' },
   CANCELLED: { label: 'Cancelled', color: '#EF4444' },
 } as const;
 
 export type ReservationStatus = keyof typeof RESERVATION_STATUS;
+
+/** Pickup time presets for staff two-step workflow */
+export const PICKUP_TIME_OPTIONS = [5, 10, 15, 20] as const;
 
 /** Route paths — single source of truth */
 export const ROUTES = {
@@ -44,6 +61,7 @@ export const ROUTES = {
   // Student
   PROFILE_SETUP: '/profile/setup',
   DASHBOARD: '/dashboard',
+  TODAYS_MENU: '/menu',
   ITEMS: '/items',
   ITEM_DETAIL: '/items/:id',
   CART: '/cart',
@@ -60,4 +78,3 @@ export const ROUTES = {
   // Errors
   NOT_FOUND: '*',
 } as const;
-

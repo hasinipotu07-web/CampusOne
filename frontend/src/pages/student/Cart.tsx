@@ -153,7 +153,7 @@ export default function Cart() {
       {/* Cart Items */}
       <div className="cart-items-list">
         {cart.map((ci, idx) => {
-          const imgSrc = getItemImage(ci.item.image_url, ci.item.category);
+          const imgSrc = getItemImage(ci.item.image_url, ci.item.category, ci.item.name);
 
           return (
             <div key={ci.item.id} className="cart-item glass" style={{ animation: `staggerIn 0.3s ease ${idx * 0.05}s both` }}>
@@ -236,7 +236,7 @@ export default function Cart() {
                   width="18" height="18" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" strokeWidth="2.5"
                 >
-                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
                 </svg>
                 Reserving…
               </span>

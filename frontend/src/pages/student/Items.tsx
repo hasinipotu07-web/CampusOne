@@ -10,16 +10,16 @@ import { Link } from 'react-router-dom';
 
 /* ─── Category chip config ─── */
 const CATEGORY_META: Record<string, { emoji: string; color: string }> = {
-  'All':       { emoji: '🍽️', color: 'var(--accent)' },
-  'Tiffins':   { emoji: '🥞', color: '#F59E0B' },
-  'Curries':   { emoji: '🍛', color: '#F97316' },
-  'Meals':     { emoji: '🍚', color: '#22C55E' },
+  'All': { emoji: '🍽️', color: 'var(--accent)' },
+  'Tiffins': { emoji: '🥞', color: '#F59E0B' },
+  'Curries': { emoji: '🍛', color: '#F97316' },
+  'Meals': { emoji: '🍚', color: '#22C55E' },
   'Beverages': { emoji: '☕', color: '#8B5CF6' },
-  'Snacks':    { emoji: '🥟', color: '#EC4899' },
+  'Snacks': { emoji: '🥟', color: '#EC4899' },
   'Breakfast': { emoji: '🌅', color: '#F59E0B' },
-  'Lunch':     { emoji: '🍱', color: '#22C55E' },
-  'Books':     { emoji: '📚', color: '#38BDF8' },
-  'Stationery':{ emoji: '✏️', color: '#94A3B8' },
+  'Lunch': { emoji: '🍱', color: '#22C55E' },
+  'Books': { emoji: '📚', color: '#38BDF8' },
+  'Stationery': { emoji: '✏️', color: '#94A3B8' },
 };
 
 export default function Items() {
@@ -299,7 +299,7 @@ export default function Items() {
               {filteredItems.map(item => {
                 const isAvailable = item.is_available && item.available_quantity > 0;
                 const stockStatus = !isAvailable ? 'out' : item.available_quantity <= 10 ? 'low' : 'good';
-                const imgSrc = getItemImage(item.image_url, item.category);
+                const imgSrc = getItemImage(item.image_url, item.category, item.name);
                 const meta = CATEGORY_META[item.category] || { emoji: getItemEmoji(item.category), color: 'var(--accent)' };
 
                 return (
@@ -385,8 +385,8 @@ export default function Items() {
                             background: stockStatus === 'out'
                               ? 'rgba(239,68,68,0.80)'
                               : stockStatus === 'low'
-                              ? 'rgba(245,158,11,0.80)'
-                              : 'rgba(0,208,132,0.80)',
+                                ? 'rgba(245,158,11,0.80)'
+                                : 'rgba(0,208,132,0.80)',
                             color: '#fff',
                             backdropFilter: 'blur(8px)',
                           }}

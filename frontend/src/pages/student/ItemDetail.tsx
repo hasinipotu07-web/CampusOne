@@ -51,7 +51,7 @@ export default function ItemDetail() {
   };
 
   const isAvailable = item.is_available && item.available_quantity > 0;
-  const imgSrc = getItemImage(item.image_url, item.category);
+  const imgSrc = getItemImage(item.image_url, item.category, item.name);
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', animation: 'fadeIn 0.4s ease' }}>

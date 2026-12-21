@@ -19,6 +19,7 @@ import StaffLogin from '@/pages/auth/StaffLogin';
 
 // Pages — Student
 import StudentDashboard from '@/pages/student/Dashboard';
+import TodaysMenu from '@/pages/student/TodaysMenu';
 import ProfileSetup from '@/pages/student/ProfileSetup';
 import Items from '@/pages/student/Items';
 import ItemDetail from '@/pages/student/ItemDetail';
@@ -94,6 +95,7 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: ROUTES.DASHBOARD, element: <StudentDashboard /> },
+      { path: ROUTES.TODAYS_MENU, element: <TodaysMenu /> },
       { path: ROUTES.ITEMS, element: <Items /> },
       { path: ROUTES.ITEM_DETAIL, element: <ItemDetail /> },
       { path: ROUTES.CART, element: <Cart /> },

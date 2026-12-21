@@ -1,5 +1,13 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  Home,
+  ClipboardList,
+  UtensilsCrossed,
+  ShoppingCart,
+  Package,
+  User,
+} from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import { ROUTES } from '@/constants';
 import { useAuth } from '@/hooks/useAuth';
@@ -8,17 +16,27 @@ import NotificationDropdown from '@/components/common/NotificationDropdown';
 
 /* ─── Nav link definitions ─── */
 const navItems = [
-  { to: ROUTES.DASHBOARD,    label: 'Home' },
-  { to: `${ROUTES.ITEMS}?shop=canteen`,   label: 'Canteen' },
+  { to: ROUTES.DASHBOARD, label: 'Home' },
+  { to: ROUTES.TODAYS_MENU, label: "Today's Menu" },
+  { to: `${ROUTES.ITEMS}?shop=canteen`, label: 'Canteen' },
   { to: ROUTES.RESERVATIONS, label: 'My Orders' },
 ];
 
 const drawerItems = [
-  { to: ROUTES.DASHBOARD,    label: 'Home',       icon: '🏠' },
-  { to: `${ROUTES.ITEMS}?shop=canteen`,  label: 'Canteen',    icon: '🍽️' },
-  { to: ROUTES.CART,         label: 'Cart',       icon: '🛒' },
-  { to: ROUTES.RESERVATIONS, label: 'My Orders',  icon: '📦' },
-  { to: ROUTES.PROFILE,      label: 'My Profile', icon: '👤' },
+  { to: ROUTES.DASHBOARD, label: 'Home', Icon: Home },
+  { to: ROUTES.TODAYS_MENU, label: "Today's Menu", Icon: ClipboardList },
+  { to: `${ROUTES.ITEMS}?shop=canteen`, label: 'Canteen', Icon: UtensilsCrossed },
+  { to: ROUTES.CART, label: 'Cart', Icon: ShoppingCart },
+  { to: ROUTES.RESERVATIONS, label: 'My Orders', Icon: Package },
+  { to: ROUTES.PROFILE, label: 'My Profile', Icon: User },
+];
+
+const mobileBottomNav = [
+  { to: ROUTES.DASHBOARD, label: 'Home', Icon: Home },
+  { to: ROUTES.TODAYS_MENU, label: 'Menu', Icon: ClipboardList },
+  { to: ROUTES.RESERVATIONS, label: 'Orders', Icon: Package },
+  { to: ROUTES.CART, label: 'Cart', Icon: ShoppingCart },
+  { to: ROUTES.PROFILE, label: 'Profile', Icon: User },
 ];
 
 function StudentLayoutInner() {
@@ -136,9 +154,9 @@ function StudentLayoutInner() {
             <Link to={ROUTES.CART} aria-label={`Cart (${cartCount} items)`} style={{ position: 'relative' }}>
               <button className="btn-icon" tabIndex={-1}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
-                  <line x1="3" y1="6" x2="21" y2="6"/>
-                  <path d="M16 10a4 4 0 01-8 0"/>
+                  <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <path d="M16 10a4 4 0 01-8 0" />
                 </svg>
               </button>
               {cartCount > 0 && (
@@ -245,9 +263,78 @@ function StudentLayoutInner() {
       </header>
 
       {/* ── Page content ── */}
-      <main style={{ flex: 1 }}>
+      <main className="has-mobile-bottom-nav" style={{ flex: 1 }}>
         <Outlet />
       </main>
+
+      {/* ── Mobile Bottom Navigation Bar ── */}
+      <nav
+        className="hide-desktop"
+        aria-label="Mobile quick navigation"
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 90,
+          height: 64,
+          background: 'rgba(10,12,18,0.94)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          borderTop: '1px solid rgba(255,255,255,0.08)',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(5, 1fr)',
+          alignItems: 'center',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        }}
+      >
+        {mobileBottomNav.map(({ to, label, Icon }) => {
+          const active = isActive(to);
+          return (
+            <Link
+              key={to}
+              to={to}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.2rem',
+                textDecoration: 'none',
+                color: active ? '#10D98A' : 'rgba(148,163,184,0.88)',
+                fontSize: '0.68rem',
+                fontWeight: active ? 700 : 500,
+                position: 'relative',
+              }}
+            >
+              <Icon size={19} strokeWidth={active ? 2.4 : 2} />
+              <span>{label}</span>
+              {to === ROUTES.CART && cartCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: -2,
+                    right: '20%',
+                    background: '#10D98A',
+                    color: '#04120C',
+                    fontSize: '0.6rem',
+                    fontWeight: 800,
+                    minWidth: 16,
+                    height: 16,
+                    borderRadius: 9999,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0 4px',
+                  }}
+                >
+                  {cartCount > 9 ? '9+' : cartCount}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
 
       {/* ── Mobile Drawer ── */}
       {drawerOpen && (
@@ -278,7 +365,7 @@ function StudentLayoutInner() {
 
             {/* Nav links */}
             <div style={{ flex: 1, padding: '1rem' }}>
-              {drawerItems.map(({ to, label, icon }, i) => (
+              {drawerItems.map(({ to, label, Icon }, i) => (
                 <Link
                   key={to}
                   to={to}
@@ -299,7 +386,7 @@ function StudentLayoutInner() {
                     textDecoration: 'none',
                   }}
                 >
-                  <span style={{ fontSize: '1.1rem', width: 22, textAlign: 'center' }}>{icon}</span>
+                  <Icon size={18} strokeWidth={2.1} />
                   {label}
                   {to === ROUTES.CART && cartCount > 0 && (
                     <span style={{ marginLeft: 'auto', background: 'var(--accent)', color: '#fff', fontSize: '0.7rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px' }}>

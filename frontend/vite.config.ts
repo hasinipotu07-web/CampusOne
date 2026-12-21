@@ -15,6 +15,15 @@ export default defineConfig({
       '@': resolve(dirname(fileURLToPath(import.meta.url)), './src'),
     },
   },
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     rollupOptions: {
       output: {

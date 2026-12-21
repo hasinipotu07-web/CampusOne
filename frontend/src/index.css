@@ -1565,3 +1565,67 @@ input, select, textarea {
     font-size: 0.82rem;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   CAMPUSONE BRAND REVEAL & MOBILE NAV ANIMATIONS
+   ───────────────────────────────────────────────────────────── */
+@keyframes campusLogoSymbol {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) rotate(-18deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes campusLogoText {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes campusFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Horizontal scrollable category bar (no ugly scrollbar) */
+.category-scroll {
+  display: flex;
+  gap: 0.625rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.category-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mobile bottom navigation spacing */
+@media (max-width: 767px) {
+  .has-mobile-bottom-nav {
+    padding-bottom: 76px;
+  }
+}
