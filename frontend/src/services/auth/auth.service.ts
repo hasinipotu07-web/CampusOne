@@ -4,13 +4,37 @@
  * ARCHITECTURE RULES:
  * - Only the anon key is used (via the supabase client from src/lib/supabase.ts)
  * - Passwords are NEVER stored or hashed manually — Supabase Auth handles everything
- * - Roles are embedded in user_metadata at signup with a FIXED value
- * - The frontend never accepts an arbitrary role string from the user
- * - Authorization enforcement belongs to PostgreSQL RLS (Phase 4+), not this layer
+ * - Google OAuth is the primary one-click sign-in / sign-up method
+ * - Roles are embedded in user_metadata; unknown roles for OAuth users default to 'student'
+ * - Authorization enforcement belongs to PostgreSQL RLS, not this layer
  */
 
 import { supabase } from '@/lib/supabase';
 import { isValidRole, type UserRole } from '@/types';
+
+// ─────────────────────────────────────────────
+// CONSTANTS
+// ─────────────────────────────────────────────
+
+const PENDING_OAUTH_ROLE_KEY = 'campusone_pending_oauth_role';
+
+export function setPendingOAuthRole(role: UserRole): void {
+  try {
+    localStorage.setItem(PENDING_OAUTH_ROLE_KEY, role);
+  } catch {
+    // Ignore storage errors (e.g. restricted browsing modes)
+  }
+}
+
+export function consumePendingOAuthRole(): UserRole | null {
+  try {
+    const raw = localStorage.getItem(PENDING_OAUTH_ROLE_KEY);
+    localStorage.removeItem(PENDING_OAUTH_ROLE_KEY);
+    return isValidRole(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
 
 // ─────────────────────────────────────────────
 // TYPES
@@ -41,13 +65,94 @@ export interface AuthServiceResult<T = undefined> {
 }
 
 // ─────────────────────────────────────────────
-// STUDENT REGISTRATION
+// GOOGLE OAUTH (PRIMARY SIGN IN / SIGN UP)
+// ─────────────────────────────────────────────
+
+/**
+ * Start one-click Google sign-in / sign-up via Supabase OAuth.
+ *
+ * Stores the intended role ('student', 'canteen_staff', or 'bookstore_staff')
+ * locally before redirecting so AuthContext can persist it to user_metadata
+ * for first-time Google users on return.
+ */
+export async function signInWithGoogle(
+  intendedRole: UserRole = 'student',
+  redirectPath?: string
+): Promise<AuthServiceResult> {
+  if (!isValidRole(intendedRole)) {
+    return { data: undefined, error: 'Invalid account role selected.' };
+  }
+
+  setPendingOAuthRole(intendedRole);
+
+  const defaultRedirect =
+    intendedRole === 'student'
+      ? '/dashboard'
+      : intendedRole === 'canteen_staff'
+        ? '/staff/canteen'
+        : '/staff/bookstore';
+
+  const targetPath = redirectPath && redirectPath.startsWith('/') ? redirectPath : defaultRedirect;
+  const redirectTo = `${window.location.origin}${targetPath}`;
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: {
+        access_type: 'offline',
+        prompt: 'select_account',
+      },
+    },
+  });
+
+  if (error) {
+    consumePendingOAuthRole();
+    return { data: undefined, error: mapAuthError(error.message) };
+  }
+
+  return { data: undefined, error: null };
+}
+
+/**
+ * Persist a role (and optional name/staff_type) to the current Supabase user's metadata.
+ * Called once for newly created OAuth users that don't yet have a role assigned.
+ */
+export async function persistOAuthUserRole(
+  role: UserRole,
+  metadata?: Record<string, unknown>
+): Promise<boolean> {
+  const payload: Record<string, unknown> = {
+    role,
+  };
+
+  if (role === 'canteen_staff' || role === 'bookstore_staff') {
+    payload.staff_type = role;
+  }
+
+  const displayName =
+    (typeof metadata?.full_name === 'string' && metadata.full_name.trim()) ||
+    (typeof metadata?.name === 'string' && metadata.name.trim()) ||
+    '';
+  if (displayName && !metadata?.name) {
+    payload.name = displayName;
+  }
+
+  const { error } = await supabase.auth.updateUser({ data: payload });
+  if (error) {
+    console.warn('[auth.service] Failed to persist OAuth role metadata:', error.message);
+    return false;
+  }
+  return true;
+}
+
+// ─────────────────────────────────────────────
+// STUDENT REGISTRATION (EMAIL/PASSWORD)
 // ─────────────────────────────────────────────
 
 /**
  * Register a new student.
  * The role 'student' is set server-side in user_metadata.
- * The user never supplies the role — it is fixed here.
  */
 export async function registerStudent(
   input: StudentSignUpData
@@ -57,7 +162,6 @@ export async function registerStudent(
     password: input.password,
     options: {
       data: {
-        // Role is hardcoded — the user cannot override this via the form
         role: 'student' satisfies UserRole,
       },
     },
@@ -71,22 +175,15 @@ export async function registerStudent(
 }
 
 // ─────────────────────────────────────────────
-// STAFF REGISTRATION
+// STAFF REGISTRATION (EMAIL/PASSWORD)
 // ─────────────────────────────────────────────
 
 /**
  * Register a new staff member.
- *
- * IMPORTANT: staffType is validated against an allowlist here.
- * If an unexpected value is provided it is rejected before calling Supabase.
- *
- * In a production environment, staff registration should additionally require
- * admin approval or an invitation token (Phase 4+).
  */
 export async function registerStaff(
   input: StaffSignUpData
 ): Promise<AuthServiceResult> {
-  // Allowlist — never accept arbitrary role strings
   if (
     input.staffType !== 'canteen_staff' &&
     input.staffType !== 'bookstore_staff'
@@ -115,7 +212,7 @@ export async function registerStaff(
 }
 
 // ─────────────────────────────────────────────
-// SIGN IN
+// SIGN IN (EMAIL/PASSWORD)
 // ─────────────────────────────────────────────
 
 /**
@@ -135,16 +232,9 @@ export async function signIn(
   }
 
   const rawRole = data.user?.user_metadata?.role;
-  if (!isValidRole(rawRole)) {
-    // Sign out immediately — unknown role is treated as unauthorized
-    await supabase.auth.signOut();
-    return {
-      data: undefined,
-      error: 'Your account has an unrecognized role. Please contact support.',
-    };
-  }
+  const resolvedRole: UserRole = isValidRole(rawRole) ? rawRole : 'student';
 
-  return { data: { role: rawRole }, error: null };
+  return { data: { role: resolvedRole }, error: null };
 }
 
 // ─────────────────────────────────────────────
@@ -152,21 +242,17 @@ export async function signIn(
 // ─────────────────────────────────────────────
 
 export async function signOut(): Promise<void> {
+  consumePendingOAuthRole();
   await supabase.auth.signOut();
 }
 
 // ─────────────────────────────────────────────
-// PROFILE COMPLETION CHECK (Phase 2 stub)
+// PROFILE COMPLETION CHECK
 // ─────────────────────────────────────────────
 
 /**
- * Checks whether the student has completed their mandatory profile.
- *
- * ⚠️ PHASE 2 STUB — always returns false (profile not yet complete).
- * Phase 3 will replace this with a real Supabase query against
- * the `profiles` table using RLS.
- *
- * Do NOT use localStorage to store the permanent profile state.
+ * Checks whether the student has completed their mandatory profile
+ * in the `profiles` table.
  */
 export async function hasCompletedStudentProfile(
   userId: string
@@ -211,6 +297,9 @@ function mapAuthError(message: string): string {
   if (m.includes('email not confirmed')) {
     return 'Please verify your email address before signing in. Check your inbox.';
   }
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider')) {
+    return 'Google Sign-In is not enabled yet in Supabase. Please enable the Google provider in your Supabase Dashboard under Authentication → Providers.';
+  }
   if (m.includes('signup is disabled')) {
     return 'New registrations are currently disabled. Please contact support.';
   }
@@ -221,6 +310,5 @@ function mapAuthError(message: string): string {
     return 'Too many attempts. Please wait a moment and try again.';
   }
 
-  // Fallback — do not expose the raw message
   return 'An unexpected error occurred. Please try again.';
 }

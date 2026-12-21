@@ -6,6 +6,7 @@ import { signIn } from '@/services/auth/auth.service';
 import FormInput from '@/components/common/FormInput';
 import Logo from '@/components/common/Logo';
 import BackgroundLayer from '@/components/common/BackgroundLayer';
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 
 interface FormState {
   email: string;
@@ -39,6 +40,8 @@ export default function StaffLogin() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [googleStaffRole, setGoogleStaffRole] = useState<'canteen_staff' | 'bookstore_staff'>('canteen_staff');
+  const [showEmailForm, setShowEmailForm] = useState(false);
 
   useEffect(() => {
     if (!loading && user) {
@@ -253,7 +256,73 @@ export default function StaffLogin() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setGoogleStaffRole('canteen_staff')}
+                  style={{
+                    padding: '0.65rem 0.75rem',
+                    borderRadius: '10px',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: googleStaffRole === 'canteen_staff' ? '1px solid #3B82F6' : '1px solid rgba(255,255,255,0.14)',
+                    background: googleStaffRole === 'canteen_staff' ? 'rgba(59,130,246,0.22)' : 'rgba(255,255,255,0.04)',
+                    color: googleStaffRole === 'canteen_staff' ? '#fff' : 'rgba(255,255,255,0.65)',
+                  }}
+                >
+                  Canteen Staff
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGoogleStaffRole('bookstore_staff')}
+                  style={{
+                    padding: '0.65rem 0.75rem',
+                    borderRadius: '10px',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: googleStaffRole === 'bookstore_staff' ? '1px solid #3B82F6' : '1px solid rgba(255,255,255,0.14)',
+                    background: googleStaffRole === 'bookstore_staff' ? 'rgba(59,130,246,0.22)' : 'rgba(255,255,255,0.04)',
+                    color: googleStaffRole === 'bookstore_staff' ? '#fff' : 'rgba(255,255,255,0.65)',
+                  }}
+                >
+                  Bookstore Staff
+                </button>
+              </div>
+
+              <GoogleAuthButton
+                role={googleStaffRole}
+                redirectPath={googleStaffRole === 'canteen_staff' ? ROUTES.STAFF_CANTEEN : ROUTES.STAFF_BOOKSTORE}
+                label="Continue with Google"
+                disabled={isSubmitting}
+                onError={(msg) => setSubmitError(msg)}
+              />
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0.25rem 0' }}>
+                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.12)' }} />
+                <button
+                  type="button"
+                  onClick={() => setShowEmailForm((prev) => !prev)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'rgba(255,255,255,0.62)',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  {showEmailForm ? 'Hide email sign in' : 'Use email instead'}
+                </button>
+                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.12)' }} />
+              </div>
+            </div>
+
+            {showEmailForm && (
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginTop: '1.25rem' }}>
               <FormInput
                 id="staff-login-email"
                 label="Email Address"
@@ -302,6 +371,7 @@ export default function StaffLogin() {
                 ) : 'Staff Sign In →'}
               </button>
             </form>
+            )}
           </div>
 
           <div style={{ textAlign: 'center', marginTop: '1.75rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

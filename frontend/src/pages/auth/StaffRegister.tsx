@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { registerStaff } from '@/services/auth/auth.service';
 import FormInput from '@/components/common/FormInput';
 import Logo from '@/components/common/Logo';
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 
 type AllowedStaffType = 'canteen_staff' | 'bookstore_staff';
 
@@ -144,6 +145,21 @@ export default function StaffRegister() {
                 <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>⚠</span><span>{submitError}</span>
               </div>
             )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
+              <GoogleAuthButton
+                role={form.staffType === 'bookstore_staff' ? 'bookstore_staff' : 'canteen_staff'}
+                redirectPath={form.staffType === 'bookstore_staff' ? ROUTES.STAFF_BOOKSTORE : ROUTES.STAFF_CANTEEN}
+                label="Continue with Google"
+                disabled={isSubmitting}
+                onError={(msg) => setSubmitError(msg)}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.12)' }} />
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>or with email</span>
+                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.12)' }} />
+              </div>
+            </div>
 
             <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <FormInput

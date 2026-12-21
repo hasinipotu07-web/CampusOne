@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 export default function ProfileSetup() {
   const { user } = useAuth();
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(user?.name ?? '');
   const [rollNumber, setRollNumber] = useState('');
   const [mobile, setMobile] = useState('');
   const [classSection, setClassSection] = useState('');

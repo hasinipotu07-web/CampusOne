@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import FormInput from '@/components/common/FormInput';
 import Logo from '@/components/common/Logo';
 import BackgroundLayer from '@/components/common/BackgroundLayer';
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 
 interface FormState {
   email: string;
@@ -41,6 +42,7 @@ export default function StudentLogin() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showEmailForm, setShowEmailForm] = useState(false);
 
   const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
@@ -244,7 +246,42 @@ export default function StudentLogin() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <GoogleAuthButton
+                role="student"
+                redirectPath={from ?? ROUTES.DASHBOARD}
+                label="Continue with Google"
+                disabled={isSubmitting}
+                onError={(msg) => setSubmitError(msg)}
+              />
+
+              <p style={{ textAlign: 'center', fontSize: '0.82rem', color: 'rgba(255,255,255,0.52)', margin: 0 }}>
+                Sign in or create your student account in one click.
+              </p>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0.25rem 0' }}>
+                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.12)' }} />
+                <button
+                  type="button"
+                  onClick={() => setShowEmailForm((prev) => !prev)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'rgba(255,255,255,0.62)',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  {showEmailForm ? 'Hide email sign in' : 'Use email instead'}
+                </button>
+                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.12)' }} />
+              </div>
+            </div>
+
+            {showEmailForm && (
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginTop: '1.25rem' }}>
               <FormInput
                 id="login-email"
                 label="Email Address"
@@ -286,6 +323,7 @@ export default function StudentLogin() {
                 ) : 'Sign In →'}
               </button>
             </form>
+            )}
           </div>
 
           <div style={{ textAlign: 'center', marginTop: '1.75rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

@@ -28,14 +28,22 @@ export default function StudentGuard({ children, skipProfileCheck = false }: Stu
 
   // ── Loading auth state ──
   useEffect(() => {
+    let active = true;
     if (!loading && user && user.role === 'student' && !skipProfileCheck) {
       hasCompletedStudentProfile(user.id).then((complete) => {
-        setProfileComplete(complete);
-        setProfileChecked(true);
+        if (active) {
+          setProfileComplete(complete);
+          setProfileChecked(true);
+        }
       });
     } else if (!loading) {
-      setTimeout(() => setProfileChecked(true), 0);
+      setTimeout(() => {
+        if (active) setProfileChecked(true);
+      }, 0);
     }
+    return () => {
+      active = false;
+    };
   }, [loading, user, skipProfileCheck]);
 
   // ── Show spinner while loading ──
